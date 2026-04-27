@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="he">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>מכונת תמלול וסיכום</title>
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Heebo', sans-serif;
+      background: #f0f2f8;
+      min-height: 100vh;
+      color: #222;
+    }
+
+    /* ── Header ── */
+    header {
+      background: linear-gradient(135deg, #5c6bc0 0%, #7e57c2 100%);
+      color: white;
+      text-align: center;
+      padding: 52px 24px 44px;
+    }
+    header .icon { font-size: 3.2rem; margin-bottom: 12px; }
+    header h1 { font-size: 2.2rem; font-weight: 800; letter-spacing: -0.5px; }
+    header p  { margin-top: 10px; font-size: 1.05rem; opacity: .85; font-weight: 300; }
+
+    /* ── Main container ── */
+    main {
+      max-width: 760px;
+      margin: -28px auto 60px;
+      padding: 0 16px;
+    }
+
+    /* ── Card ── */
+    .card {
+      background: white;
+      border-radius: 20px;
+      padding: 32px;
+      box-shadow: 0 4px 24px rgba(0,0,0,.08);
+      margin-bottom: 20px;
+    }
+
+    /* ── Drop zone ── */
+    #drop-zone {
+      border: 2.5px dashed #c5cae9;
+      border-radius: 16px;
+      padding: 48px 24px;
+      text-align: center;
+      cursor: pointer;
+      transition: all .2s ease;
+      background: #fafbff;
+      position: relative;
+    }
+    #drop-zone:hover, #drop-zone.drag-over {
+      border-color: #7e57c2;
+      background: #f3f0ff;
+    }
+    #drop-zone .dz-icon { font-size: 2.8rem; margin-bottom: 12px; }
+    #drop-zone .dz-title { font-size: 1.1rem; font-weight: 600; color: #333; }
+    #drop-zone .dz-sub   { font-size: .88rem; color: #888; margin-top: 6px; }
+    #drop-zone .dz-file-name {
+      margin-top: 14px;
+      display: inline-block;
+      background: #ede7f6;
+      color: #5c35a8;
+      padding: 6px 16px;
+      border-radius: 20px;
+      font-size: .9rem;
+      font-weight: 600;
+    }
+    #file-input { display: none; }
+
+    /* ── Settings row ── */
+    .settings-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-top: 22px;
+    }
+    .field label {
+      display: block;
+      font-size: .85rem;
+      font-weight: 600;
+      color: #555;
+      margin-bottom: 6px;
+    }
+    .field select {
+      width: 100%;
+      padding: 11px 14px;
+      border: 1.5px solid #ddd;
+      border-radius: 10px;
+      font-family: 'Heebo', sans-serif;
+      font-size: .95rem;
+      background: #fafafa;
+      color: #333;
+      cursor: pointer;
+      transition: border-color .2s;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23999' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: left 12px center;
+    }
+    .field select:focus { outline: none; border-color: #7e57c2; }
+
+    /* ── Button ── */
+    #submit-btn {
+      width: 100%;
+      margin-top: 24px;
+      padding: 15px;
+      background: linear-gradient(135deg, #5c6bc0, #7e57c2);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      font-family: 'Heebo', sans-serif;
+      font-size: 1.1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform .15s, box-shadow .15s;
+      box-shadow: 0 4px 14px rgba(94,87,194,.35);
+    }
+    #submit-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(94,87,194,.45);
+    }
+    #submit-btn:disabled { opacity: .65; cursor: not-allowed; transform: none; }
+
+    /* ── Progress ── */
+    #progress-section { display: none; }
+    .steps {
+      display: flex;
+      justify-content: center;
+      gap: 0;
+      margin-bottom: 28px;
+    }
+    .step {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      flex: 1;
+      position: relative;
+    }
+    .step:not(:last-child)::after {
+      content: '';
+      position: absolute;
+      top: 18px;
+      left: 0;
+      width: 100%;
+      height: 3px;
+      background: #e0e0e0;
+      z-index: 0;
+    }
+    .step.done:not(:last-child)::after  { background: #7e57c2; }
+    .step.active:not(:last-child)::after { background: #e0e0e0; }
+
+    .step-circle {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: #e0e0e0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      position: relative;
+      z-index: 1;
+      transition: background .3s;
+    }
+    .step.active .step-circle { background: #7e57c2; color: white; animation: pulse 1.4s infinite; }
+    .step.done   .step-circle { background: #7e57c2; color: white; }
+
+    @keyframes pulse {
+      0%,100% { box-shadow: 0 0 0 0 rgba(126,87,194,.4); }
+      50%      { box-shadow: 0 0 0 8px rgba(126,87,194,.0); }
+    }
+
+    .step-label {
+      margin-top: 8px;
+      font-size: .8rem;
+      font-weight: 600;
+      color: #999;
+      text-align: center;
+    }
+    .step.active .step-label, .step.done .step-label { color: #5c35a8; }
+
+    .progress-msg {
+      text-align: center;
+      font-size: 1rem;
+      color: #555;
+      font-weight: 500;
+    }
+    .spinner {
+      display: inline-block;
+      width: 18px; height: 18px;
+      border: 3px solid #ddd;
+      border-top-color: #7e57c2;
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+      vertical-align: middle;
+      margin-left: 8px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Results ── */
+    #results-section { display: none; }
+
+    .result-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .result-header h2 { font-size: 1.3rem; font-weight: 700; }
+    .lang-badge {
+      background: #ede7f6;
+      color: #5c35a8;
+      padding: 4px 14px;
+      border-radius: 20px;
+      font-size: .85rem;
+      font-weight: 600;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 18px;
+      border-bottom: 2px solid #eee;
+    }
+    .tab-btn {
+      padding: 10px 20px;
+      background: none;
+      border: none;
+      font-family: 'Heebo', sans-serif;
+      font-size: .95rem;
+      font-weight: 600;
+      color: #888;
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      margin-bottom: -2px;
+      transition: color .2s, border-color .2s;
+    }
+    .tab-btn.active { color: #7e57c2; border-bottom-color: #7e57c2; }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Summary content */
+    #summary-content {
+      line-height: 1.85;
+      font-size: .97rem;
+      color: #333;
+    }
+    #summary-content h2 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #5c35a8;
+      margin: 22px 0 8px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid #ede7f6;
+    }
+    #summary-content ul { padding-right: 20px; }
+    #summary-content li { margin-bottom: 5px; }
+
+    /* Transcript */
+    #transcript-content {
+      background: #fffbf0;
+      border: 1.5px solid #ffe58f;
+      border-radius: 12px;
+      padding: 20px;
+      font-size: .88rem;
+      line-height: 1.8;
+      white-space: pre-wrap;
+      direction: ltr;
+      text-align: left;
+      max-height: 400px;
+      overflow-y: auto;
+      font-family: 'Courier New', monospace;
+    }
+
+    /* Download btn */
+    #download-btn {
+      width: 100%;
+      margin-top: 20px;
+      padding: 13px;
+      background: white;
+      color: #7e57c2;
+      border: 2px solid #7e57c2;
+      border-radius: 12px;
+      font-family: 'Heebo', sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background .15s, color .15s;
+    }
+    #download-btn:hover { background: #7e57c2; color: white; }
+
+    /* Error */
+    .error-box {
+      background: #fff0f0;
+      border: 1.5px solid #ffcdd2;
+      border-radius: 12px;
+      padding: 18px 22px;
+      color: #c62828;
+      font-weight: 500;
+      display: none;
+    }
+
+    /* New file button */
+    #new-btn {
+      width: 100%;
+      margin-top: 12px;
+      padding: 12px;
+      background: #f5f5f5;
+      color: #555;
+      border: none;
+      border-radius: 12px;
+      font-family: 'Heebo', sans-serif;
+      font-size: .95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .15s;
+    }
+    #new-btn:hover { background: #ececec; }
+
+    footer {
+      text-align: center;
+      color: #aaa;
+      font-size: .85rem;
+      padding: 20px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="icon">🎙️</div>
+  <h1>מכונת תמלול וסיכום</h1>
+  <p>העלה קובץ אודיו — קבל תמלול מלא וסיכום שיחה בלחיצה אחת</p>
+</header>
+
+<main>
+
+  <!-- Upload card -->
+  <div class="card" id="upload-card">
+
+    <div id="drop-zone" onclick="document.getElementById('file-input').click()">
+      <div class="dz-icon">📁</div>
+      <div class="dz-title">גרור קובץ לכאן, או לחץ לבחירה</div>
+      <div class="dz-sub">mp3 · mp4 · wav · m4a · ogg · flac · webm · aac</div>
+      <div class="dz-file-name" id="file-name-label" style="display:none"></div>
+    </div>
+    <input type="file" id="file-input" accept=".mp3,.mp4,.wav,.m4a,.ogg,.flac,.webm,.aac" />
+
+    <div class="settings-row">
+      <div class="field">
+        <label>דיוק התמלול</label>
+        <select id="model-select">
+          <option value="tiny">⚡ מהיר (פחות מדויק)</option>
+          <option value="base" selected>✅ רגיל (מומלץ)</option>
+          <option value="small">🔍 מדויק (איטי יותר)</option>
+          <option value="medium">🎯 מדויק מאוד (איטי)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>שפה</label>
+        <select id="lang-select">
+          <option value="">🌐 אוטומטי</option>
+          <option value="he">🇮🇱 עברית</option>
+          <option value="en">🇺🇸 אנגלית</option>
+          <option value="ar">🇸🇦 ערבית</option>
+          <option value="ru">🇷🇺 רוסית</option>
+        </select>
+      </div>
+    </div>
+
+    <button id="submit-btn" onclick="startJob()" disabled>▶ התחל תמלול וסיכום</button>
+    <div class="error-box" id="error-box"></div>
+  </div>
+
+  <!-- Progress card -->
+  <div class="card" id="progress-section">
+    <div class="steps">
+      <div class="step" id="step-upload">
+        <div class="step-circle">📤</div>
+        <div class="step-label">העלאה</div>
+      </div>
+      <div class="step" id="step-transcribe">
+        <div class="step-circle">🎧</div>
+        <div class="step-label">תמלול</div>
+      </div>
+      <div class="step" id="step-summarize">
+        <div class="step-circle">🤖</div>
+        <div class="step-label">סיכום</div>
+      </div>
+      <div class="step" id="step-done">
+        <div class="step-circle">✅</div>
+        <div class="step-label">מוכן</div>
+      </div>
+    </div>
+    <div class="progress-msg" id="progress-msg">
+      מעלה קובץ... <span class="spinner"></span>
+    </div>
+  </div>
+
+  <!-- Results card -->
+  <div class="card" id="results-section">
+    <div class="result-header">
+      <h2>📊 תוצאות</h2>
+      <span class="lang-badge" id="lang-badge"></span>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('summary')">📋 סיכום</button>
+      <button class="tab-btn" onclick="switchTab('transcript')">📝 תמלול מלא</button>
+    </div>
+
+    <div class="tab-panel active" id="tab-summary">
+      <div id="summary-content"></div>
+    </div>
+    <div class="tab-panel" id="tab-transcript">
+      <div id="transcript-content"></div>
+    </div>
+
+    <button id="download-btn" onclick="downloadResult()">💾 הורד סיכום ותמלול (Markdown)</button>
+    <button id="new-btn" onclick="resetApp()">🔄 קובץ חדש</button>
+  </div>
+
+</main>
+
+<footer>מכונת תמלול וסיכום &nbsp;|&nbsp; Whisper + Claude</footer>
+
+<script>
+  let currentFile = null;
+  let currentJobId = null;
+  let pollInterval = null;
+  let resultData = null;
+
+  // File selection
+  const fileInput = document.getElementById('file-input');
+  const dropZone  = document.getElementById('drop-zone');
+
+  fileInput.addEventListener('change', () => {
+    if (fileInput.files[0]) selectFile(fileInput.files[0]);
+  });
+
+  dropZone.addEventListener('dragover', e => {
+    e.preventDefault();
+    dropZone.classList.add('drag-over');
+  });
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+  dropZone.addEventListener('drop', e => {
+    e.preventDefault();
+    dropZone.classList.remove('drag-over');
+    if (e.dataTransfer.files[0]) selectFile(e.dataTransfer.files[0]);
+  });
+
+  function selectFile(file) {
+    currentFile = file;
+    const label = document.getElementById('file-name-label');
+    label.textContent = '📎 ' + file.name;
+    label.style.display = 'inline-block';
+    document.getElementById('submit-btn').disabled = false;
+    hideError();
+  }
+
+  async function startJob() {
+    if (!currentFile) return;
+    hideError();
+
+    const formData = new FormData();
+    formData.append('audio', currentFile);
+    formData.append('model', document.getElementById('model-select').value);
+    formData.append('language', document.getElementById('lang-select').value);
+
+    document.getElementById('submit-btn').disabled = true;
+    showSection('progress');
+    setStep('upload', 'active');
+    setProgress('מעלה קובץ...');
+
+    try {
+      const res = await fetch('/upload', { method: 'POST', body: formData });
+      const data = await res.json();
+      if (data.error) { showError(data.error); showSection('upload'); return; }
+
+      currentJobId = data.job_id;
+      setStep('upload', 'done');
+      setStep('transcribe', 'active');
+      setProgress('מתמלל את הקובץ... זה עשוי לקחת כמה דקות');
+      pollInterval = setInterval(pollStatus, 2500);
+    } catch (e) {
+      showError('שגיאת חיבור: ' + e.message);
+      showSection('upload');
+    }
+  }
+
+  async function pollStatus() {
+    try {
+      const res = await fetch('/status/' + currentJobId);
+      const data = await res.json();
+
+      if (data.status === 'transcribing') {
+        setStep('upload', 'done');
+        setStep('transcribe', 'active');
+        setProgress('מתמלל את הקובץ... זה עשוי לקחת כמה דקות');
+      } else if (data.status === 'summarizing') {
+        setStep('transcribe', 'done');
+        setStep('summarize', 'active');
+        setProgress('Claude מסכם את השיחה...');
+      } else if (data.status === 'done') {
+        clearInterval(pollInterval);
+        setStep('summarize', 'done');
+        setStep('done', 'done');
+        setProgress('הושלם בהצלחה!');
+        setTimeout(() => showResults(data.result), 500);
+      } else if (data.status === 'error') {
+        clearInterval(pollInterval);
+        showError(data.error || 'אירעה שגיאה');
+        showSection('upload');
+        document.getElementById('submit-btn').disabled = false;
+      }
+    } catch (e) {
+      // ignore transient errors
+    }
+  }
+
+  function showResults(result) {
+    resultData = result;
+    document.getElementById('lang-badge').textContent = '🌐 שפה: ' + (result.detected_lang || 'לא זוהתה');
+    document.getElementById('summary-content').innerHTML = marked.parse(result.summary);
+    document.getElementById('transcript-content').textContent = result.transcript;
+    showSection('results');
+  }
+
+  function switchTab(tab) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.getElementById('tab-' + tab).classList.add('active');
+    event.target.classList.add('active');
+  }
+
+  function downloadResult() {
+    if (!resultData) return;
+    const now = new Date();
+    const date = now.toLocaleDateString('he-IL') + ' ' + now.toLocaleTimeString('he-IL', {hour:'2-digit', minute:'2-digit'});
+    const text =
+      `# תמלול וסיכום שיחה\n\n` +
+      `**תאריך:** ${date}\n` +
+      `**שפה שזוהתה:** ${resultData.detected_lang}\n\n---\n\n` +
+      resultData.summary +
+      `\n\n---\n\n## 📝 תמלול מלא\n\n` +
+      resultData.transcript;
+
+    const blob = new Blob([text], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'summary_' + now.toISOString().slice(0,16).replace(/[T:]/g, '-') + '.md';
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function resetApp() {
+    currentFile = null;
+    currentJobId = null;
+    resultData = null;
+    clearInterval(pollInterval);
+    fileInput.value = '';
+    document.getElementById('file-name-label').style.display = 'none';
+    document.getElementById('submit-btn').disabled = true;
+    document.querySelectorAll('.step').forEach(s => s.className = 'step');
+    hideError();
+    showSection('upload');
+  }
+
+  // Helpers
+  function showSection(name) {
+    document.getElementById('upload-card').style.display    = name === 'upload'   ? 'block' : 'none';
+    document.getElementById('progress-section').style.display = name === 'progress' ? 'block' : 'none';
+    document.getElementById('results-section').style.display  = name === 'results'  ? 'block' : 'none';
+  }
+
+  function setStep(id, state) {
+    const el = document.getElementById('step-' + id);
+    el.className = 'step ' + state;
+  }
+
+  function setProgress(msg) {
+    document.getElementById('progress-msg').innerHTML = msg + ' <span class="spinner"></span>';
+  }
+
+  function showError(msg) {
+    const box = document.getElementById('error-box');
+    box.textContent = '⚠️ ' + msg;
+    box.style.display = 'block';
+  }
+  function hideError() {
+    document.getElementById('error-box').style.display = 'none';
+  }
+
+  // Start with upload section visible
+  showSection('upload');
+</script>
+</body>
+</html>
