@@ -43,35 +43,80 @@
       margin-bottom: 20px;
     }
 
-    /* ── Drop zone ── */
-    #drop-zone {
-      border: 2.5px dashed #c5cae9;
-      border-radius: 16px;
-      padding: 48px 24px;
-      text-align: center;
-      cursor: pointer;
-      transition: all .2s ease;
-      background: #fafbff;
-      position: relative;
+    /* ── File slots ── */
+    #file-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
     }
-    #drop-zone:hover, #drop-zone.drag-over {
+
+    .file-slot {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .slot-num {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: #ede7f6;
+      color: #5c35a8;
+      font-weight: 700;
+      font-size: .85rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .slot-drop {
+      flex: 1;
+      border: 2px dashed #c5cae9;
+      border-radius: 12px;
+      padding: 14px 18px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #fafbff;
+      transition: all .2s;
+      min-height: 54px;
+    }
+    .slot-drop:hover, .slot-drop.drag-over {
       border-color: #7e57c2;
       background: #f3f0ff;
     }
-    #drop-zone .dz-icon { font-size: 2.8rem; margin-bottom: 12px; }
-    #drop-zone .dz-title { font-size: 1.1rem; font-weight: 600; color: #333; }
-    #drop-zone .dz-sub   { font-size: .88rem; color: #888; margin-top: 6px; }
-    #drop-zone .dz-file-name {
-      margin-top: 14px;
-      display: inline-block;
-      background: #ede7f6;
+    .slot-drop .slot-icon { font-size: 1.3rem; flex-shrink: 0; }
+    .slot-drop .slot-hint { font-size: .88rem; color: #aaa; }
+    .slot-drop .slot-fname {
+      font-size: .88rem;
       color: #5c35a8;
-      padding: 6px 16px;
-      border-radius: 20px;
-      font-size: .9rem;
       font-weight: 600;
+      display: none;
     }
-    #file-input { display: none; }
+    .slot-drop.has-file .slot-hint { display: none; }
+    .slot-drop.has-file .slot-fname { display: inline; }
+    .slot-drop.has-file { border-style: solid; border-color: #c5cae9; background: #faf8ff; }
+
+    .slot-remove {
+      width: 28px;
+      height: 28px;
+      border: none;
+      background: #f5f5f5;
+      color: #bbb;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: .85rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background .15s, color .15s;
+    }
+    .slot-remove:hover { background: #ffcdd2; color: #c62828; }
+
+    .slot-input { display: none; }
 
     /* ── Settings row ── */
     .settings-row {
@@ -87,7 +132,8 @@
       color: #555;
       margin-bottom: 6px;
     }
-    .field select {
+    .field select,
+    .field input[type="text"] {
       width: 100%;
       padding: 11px 14px;
       border: 1.5px solid #ddd;
@@ -96,14 +142,37 @@
       font-size: .95rem;
       background: #fafafa;
       color: #333;
-      cursor: pointer;
       transition: border-color .2s;
+    }
+    .field select {
+      cursor: pointer;
       appearance: none;
       background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23999' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
       background-repeat: no-repeat;
       background-position: left 12px center;
+      background-color: #fafafa;
     }
-    .field select:focus { outline: none; border-color: #7e57c2; }
+    .field select:focus,
+    .field input[type="text"]:focus { outline: none; border-color: #7e57c2; }
+    .field input[type="text"]::placeholder { color: #bbb; }
+
+    /* ── Metadata section ── */
+    .metadata-section {
+      margin-top: 20px;
+      padding-top: 18px;
+      border-top: 1.5px solid #f0f0f0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .metadata-section .section-label {
+      font-size: .8rem;
+      font-weight: 700;
+      color: #aaa;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      margin-bottom: 2px;
+    }
 
     /* ── Button ── */
     #submit-btn {
@@ -340,7 +409,7 @@
 <header>
   <div class="icon">🎙️</div>
   <h1>מכונת תמלול וסיכום</h1>
-  <p>העלה קובץ אודיו — קבל תמלול מלא וסיכום שיחה בלחיצה אחת</p>
+  <p>העלה קבצי אודיו — קבל תמלול מלא וסיכום שיחה בלחיצה אחת</p>
 </header>
 
 <main>
@@ -348,13 +417,8 @@
   <!-- Upload card -->
   <div class="card" id="upload-card">
 
-    <div id="drop-zone" onclick="document.getElementById('file-input').click()">
-      <div class="dz-icon">📁</div>
-      <div class="dz-title">גרור קובץ לכאן, או לחץ לבחירה</div>
-      <div class="dz-sub">mp3 · mp4 · wav · m4a · ogg · flac · webm · aac</div>
-      <div class="dz-file-name" id="file-name-label" style="display:none"></div>
-    </div>
-    <input type="file" id="file-input" accept=".mp3,.mp4,.wav,.m4a,.ogg,.flac,.webm,.aac" />
+    <!-- Ordered file slots -->
+    <div id="file-list"></div>
 
     <div class="settings-row">
       <div class="field">
@@ -375,6 +439,23 @@
           <option value="ar">🇸🇦 ערבית</option>
           <option value="ru">🇷🇺 רוסית</option>
         </select>
+      </div>
+    </div>
+
+    <!-- Metadata fields (all optional) -->
+    <div class="metadata-section">
+      <div class="section-label">פרטי שיחה (אופציונלי)</div>
+      <div class="field">
+        <label>שם דובר 1</label>
+        <input type="text" id="speaker1" value="איתמר גוטליב רואה חשבון" placeholder="שם הדובר הראשי..." />
+      </div>
+      <div class="field">
+        <label>שם / תפקיד דובר 2</label>
+        <input type="text" id="speaker2" placeholder="שם או תפקיד הדובר השני..." />
+      </div>
+      <div class="field">
+        <label>נושא השיחה</label>
+        <input type="text" id="topic" placeholder="הזן את נושא השיחה..." />
       </div>
     </div>
 
@@ -403,7 +484,7 @@
       </div>
     </div>
     <div class="progress-msg" id="progress-msg">
-      מעלה קובץ... <span class="spinner"></span>
+      מעלה קבצים... <span class="spinner"></span>
     </div>
   </div>
 
@@ -435,62 +516,115 @@
 <footer>מכונת תמלול וסיכום &nbsp;|&nbsp; Whisper + Claude</footer>
 
 <script>
-  let currentFile = null;
-  let currentJobId = null;
-  let pollInterval = null;
-  let resultData = null;
+  // ── Slot management ──────────────────────────────────────────────
+  const slotFiles = new Map(); // slotId -> File
+  let nextSlotId = 0;
 
-  // File selection
-  const fileInput = document.getElementById('file-input');
-  const dropZone  = document.getElementById('drop-zone');
+  function addFileSlot() {
+    const id = nextSlotId++;
+    slotFiles.set(id, null);
 
-  fileInput.addEventListener('change', () => {
-    if (fileInput.files[0]) selectFile(fileInput.files[0]);
-  });
+    const slot = document.createElement('div');
+    slot.className = 'file-slot';
+    slot.dataset.slotId = id;
+    slot.innerHTML = `
+      <span class="slot-num">${document.querySelectorAll('.file-slot').length + 1}</span>
+      <div class="slot-drop" id="slot-drop-${id}">
+        <span class="slot-icon">📁</span>
+        <span class="slot-hint">גרור קובץ לכאן, או לחץ לבחירה</span>
+        <span class="slot-fname" id="slot-fname-${id}"></span>
+      </div>
+      <button class="slot-remove" onclick="removeSlot(${id})" title="הסר קובץ">✕</button>
+      <input type="file" class="slot-input" id="slot-input-${id}"
+             accept=".mp3,.mp4,.wav,.m4a,.ogg,.flac,.webm,.aac" />
+    `;
+    document.getElementById('file-list').appendChild(slot);
 
-  dropZone.addEventListener('dragover', e => {
-    e.preventDefault();
-    dropZone.classList.add('drag-over');
-  });
-  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
-  dropZone.addEventListener('drop', e => {
-    e.preventDefault();
-    dropZone.classList.remove('drag-over');
-    if (e.dataTransfer.files[0]) selectFile(e.dataTransfer.files[0]);
-  });
+    const dropEl  = slot.querySelector('.slot-drop');
+    const inputEl = slot.querySelector('.slot-input');
 
-  function selectFile(file) {
-    currentFile = file;
-    const label = document.getElementById('file-name-label');
-    label.textContent = '📎 ' + file.name;
-    label.style.display = 'inline-block';
-    document.getElementById('submit-btn').disabled = false;
-    hideError();
+    dropEl.addEventListener('click', () => inputEl.click());
+    inputEl.addEventListener('change', () => {
+      if (inputEl.files[0]) selectFileForSlot(id, inputEl.files[0]);
+    });
+    dropEl.addEventListener('dragover', e => { e.preventDefault(); dropEl.classList.add('drag-over'); });
+    dropEl.addEventListener('dragleave', () => dropEl.classList.remove('drag-over'));
+    dropEl.addEventListener('drop', e => {
+      e.preventDefault();
+      dropEl.classList.remove('drag-over');
+      if (e.dataTransfer.files[0]) selectFileForSlot(id, e.dataTransfer.files[0]);
+    });
   }
 
+  function selectFileForSlot(id, file) {
+    slotFiles.set(id, file);
+    document.getElementById('slot-fname-${id}'.replace('${id}', id)).textContent = '📎 ' + file.name;
+    document.getElementById('slot-drop-' + id).classList.add('has-file');
+
+    // Auto-add a new empty slot when the last slot gets a file
+    const allSlots = document.querySelectorAll('.file-slot');
+    const lastSlotId = parseInt(allSlots[allSlots.length - 1].dataset.slotId);
+    if (lastSlotId === id) addFileSlot();
+
+    updateSubmitBtn();
+  }
+
+  function removeSlot(id) {
+    const el = document.querySelector(`[data-slot-id="${id}"]`);
+    if (el) el.remove();
+    slotFiles.delete(id);
+    renumberSlots();
+    updateSubmitBtn();
+  }
+
+  function renumberSlots() {
+    document.querySelectorAll('.file-slot').forEach((el, i) => {
+      el.querySelector('.slot-num').textContent = i + 1;
+    });
+  }
+
+  function getOrderedFiles() {
+    return Array.from(document.querySelectorAll('.file-slot'))
+      .map(el => slotFiles.get(parseInt(el.dataset.slotId)))
+      .filter(f => f != null);
+  }
+
+  function updateSubmitBtn() {
+    document.getElementById('submit-btn').disabled = getOrderedFiles().length === 0;
+  }
+
+  // ── Job flow ─────────────────────────────────────────────────────
+  let currentJobId  = null;
+  let pollInterval  = null;
+  let resultData    = null;
+
   async function startJob() {
-    if (!currentFile) return;
+    const files = getOrderedFiles();
+    if (files.length === 0) return;
     hideError();
 
     const formData = new FormData();
-    formData.append('audio', currentFile);
-    formData.append('model', document.getElementById('model-select').value);
+    files.forEach(f => formData.append('audio', f));
+    formData.append('model',    document.getElementById('model-select').value);
     formData.append('language', document.getElementById('lang-select').value);
+    formData.append('speaker1', document.getElementById('speaker1').value.trim());
+    formData.append('speaker2', document.getElementById('speaker2').value.trim());
+    formData.append('topic',    document.getElementById('topic').value.trim());
 
     document.getElementById('submit-btn').disabled = true;
     showSection('progress');
     setStep('upload', 'active');
-    setProgress('מעלה קובץ...');
+    setProgress(files.length > 1 ? `מעלה ${files.length} קבצים...` : 'מעלה קובץ...');
 
     try {
-      const res = await fetch('/upload', { method: 'POST', body: formData });
+      const res  = await fetch('/upload', { method: 'POST', body: formData });
       const data = await res.json();
       if (data.error) { showError(data.error); showSection('upload'); return; }
 
       currentJobId = data.job_id;
       setStep('upload', 'done');
       setStep('transcribe', 'active');
-      setProgress('מתמלל את הקובץ... זה עשוי לקחת כמה דקות');
+      setProgress('מתמלל...');
       pollInterval = setInterval(pollStatus, 2500);
     } catch (e) {
       showError('שגיאת חיבור: ' + e.message);
@@ -500,13 +634,14 @@
 
   async function pollStatus() {
     try {
-      const res = await fetch('/status/' + currentJobId);
+      const res  = await fetch('/status/' + currentJobId);
       const data = await res.json();
 
       if (data.status === 'transcribing') {
         setStep('upload', 'done');
         setStep('transcribe', 'active');
-        setProgress('מתמלל את הקובץ... זה עשוי לקחת כמה דקות');
+        const detail = data.progress_detail ? ` (${data.progress_detail})` : '';
+        setProgress('מתמלל את הקבצים...' + detail);
       } else if (data.status === 'summarizing') {
         setStep('transcribe', 'done');
         setStep('summarize', 'active');
@@ -524,7 +659,7 @@
         document.getElementById('submit-btn').disabled = false;
       }
     } catch (e) {
-      // ignore transient errors
+      // ignore transient network errors
     }
   }
 
@@ -545,54 +680,63 @@
 
   function downloadResult() {
     if (!resultData) return;
-    const now = new Date();
+    const now  = new Date();
     const date = now.toLocaleDateString('he-IL') + ' ' + now.toLocaleTimeString('he-IL', {hour:'2-digit', minute:'2-digit'});
+
+    let metaLines = `**תאריך:** ${date}\n**שפה שזוהתה:** ${resultData.detected_lang}\n`;
+    const m = resultData.metadata || {};
+    if (m.speaker1) metaLines += `**דובר 1:** ${m.speaker1}\n`;
+    if (m.speaker2) metaLines += `**דובר 2:** ${m.speaker2}\n`;
+    if (m.topic)    metaLines += `**נושא:** ${m.topic}\n`;
+
     const text =
       `# תמלול וסיכום שיחה\n\n` +
-      `**תאריך:** ${date}\n` +
-      `**שפה שזוהתה:** ${resultData.detected_lang}\n\n---\n\n` +
+      metaLines +
+      `\n---\n\n` +
       resultData.summary +
       `\n\n---\n\n## 📝 תמלול מלא\n\n` +
       resultData.transcript;
 
     const blob = new Blob([text], { type: 'text/markdown;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href     = url;
     a.download = 'summary_' + now.toISOString().slice(0,16).replace(/[T:]/g, '-') + '.md';
     a.click();
     URL.revokeObjectURL(url);
   }
 
   function resetApp() {
-    currentFile = null;
     currentJobId = null;
-    resultData = null;
+    resultData   = null;
     clearInterval(pollInterval);
-    fileInput.value = '';
-    document.getElementById('file-name-label').style.display = 'none';
-    document.getElementById('submit-btn').disabled = true;
+
+    // Clear all slots and start fresh
+    slotFiles.clear();
+    nextSlotId = 0;
+    document.getElementById('file-list').innerHTML = '';
+    addFileSlot();
+
+    document.getElementById('speaker1').value = 'איתמר גוטליב רואה חשבון';
+    document.getElementById('speaker2').value = '';
+    document.getElementById('topic').value    = '';
     document.querySelectorAll('.step').forEach(s => s.className = 'step');
     hideError();
     showSection('upload');
   }
 
-  // Helpers
+  // ── Helpers ──────────────────────────────────────────────────────
   function showSection(name) {
-    document.getElementById('upload-card').style.display    = name === 'upload'   ? 'block' : 'none';
+    document.getElementById('upload-card').style.display      = name === 'upload'   ? 'block' : 'none';
     document.getElementById('progress-section').style.display = name === 'progress' ? 'block' : 'none';
     document.getElementById('results-section').style.display  = name === 'results'  ? 'block' : 'none';
   }
-
   function setStep(id, state) {
-    const el = document.getElementById('step-' + id);
-    el.className = 'step ' + state;
+    document.getElementById('step-' + id).className = 'step ' + state;
   }
-
   function setProgress(msg) {
     document.getElementById('progress-msg').innerHTML = msg + ' <span class="spinner"></span>';
   }
-
   function showError(msg) {
     const box = document.getElementById('error-box');
     box.textContent = '⚠️ ' + msg;
@@ -602,7 +746,8 @@
     document.getElementById('error-box').style.display = 'none';
   }
 
-  // Start with upload section visible
+  // ── Init ─────────────────────────────────────────────────────────
+  addFileSlot();
   showSection('upload');
 </script>
 </body>
